@@ -21,6 +21,17 @@ type Dependencies struct {
 	SessionTTL time.Duration
 }
 
+// clientIPHeader 把 HTTP 层解析出的客户端 IP 带给工具 handler：
+// SDK 只把 HTTP 请求头（RequestExtra.Header）交给 handler，不传 HTTP 请求的 context。
+const clientIPHeader = "X-Tavily-Proxy-Client-IP"
+
+type clientIPKey struct{}
+
+// WithClientIP 给请求附上已解析的客户端 IP，供该请求内的工具调用写日志。
+func WithClientIP(r *http.Request, ip string) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), clientIPKey{}, ip))
+}
+
 func NewHandler(deps Dependencies) http.Handler {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "tavily-proxy-mcp",
@@ -66,6 +77,10 @@ func NewHandler(deps Dependencies) http.Handler {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
+		// 无条件覆盖，客户端自带的同名请求头不会被当成来源 IP。
+		ip, _ := r.Context().Value(clientIPKey{}).(string)
+		r = r.Clone(r.Context())
+		r.Header.Set(clientIPHeader, ip)
 		base.ServeHTTP(w, r)
 	})
 }
@@ -87,12 +102,17 @@ func addProxyTool(server *mcp.Server, proxy *services.TavilyProxy, tool *mcp.Too
 			headers.Set("Content-Type", "application/json")
 		}
 
+		clientIP := ""
+		if req.Extra != nil {
+			clientIP = req.Extra.Header.Get(clientIPHeader)
+		}
+
 		resp, err := proxy.Do(ctx, services.ProxyRequest{
 			Method:      method,
 			Path:        path,
 			Headers:     headers,
 			Body:        body,
-			ClientIP:    "mcp",
+			ClientIP:    clientIP,
 			ContentType: "application/json",
 		})
 		if err != nil {

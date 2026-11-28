@@ -162,6 +162,8 @@ curl -X POST "http://localhost:8080/search" \
 默认启用无状态模式（`MCP_STATELESS=true`），可避免客户端出现 `session not found`。
 如需有状态会话，请将 `MCP_STATELESS=false`，并确保上游反向代理正确透传 `Mcp-Session-Id` 且启用会话粘性（sticky）。
 
+请求日志中的客户端 IP（含 MCP 工具调用）优先取 `X-Forwarded-For` / `X-Real-IP`，没有时取连接来源地址。经反向代理接入时，请让代理写入客户端地址（如 HAProxy `option forwardfor`、Nginx `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`）。
+
 #### VS Code 配置示例 (配合 mcp-remote)
 
 ```json

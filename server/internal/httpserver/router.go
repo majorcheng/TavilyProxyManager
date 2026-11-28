@@ -33,7 +33,9 @@ func NewRouter(deps Dependencies) http.Handler {
 		Stateless:  deps.Config.MCPStateless,
 		SessionTTL: deps.Config.MCPSessionTTL,
 	})
-	r.Any("/mcp", gin.WrapH(mcpHandler))
+	r.Any("/mcp", func(c *gin.Context) {
+		mcpHandler.ServeHTTP(c.Writer, mcpserver.WithClientIP(c.Request, requestClientIP(c)))
+	})
 
 	r.GET("/healthz", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"ok": true})
@@ -807,7 +809,7 @@ func handleProxy(c *gin.Context, proxy *services.TavilyProxy, body []byte, rawQu
 		RawQuery:    rawQuery,
 		Headers:     c.Request.Header.Clone(),
 		Body:        body,
-		ClientIP:    c.ClientIP(),
+		ClientIP:    requestClientIP(c),
 		ContentType: c.GetHeader("Content-Type"),
 	})
 	if err != nil {

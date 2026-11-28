@@ -162,6 +162,8 @@ The server provides an HTTP MCP endpoint at `http://localhost:8080/mcp`.
 Stateless mode is enabled by default (`MCP_STATELESS=true`) to avoid `session not found` errors.
 If you need stateful sessions, set `MCP_STATELESS=false` and ensure your reverse proxy forwards `Mcp-Session-Id` and uses sticky sessions.
 
+The client IP in request logs (including MCP tool calls) comes from `X-Forwarded-For` / `X-Real-IP`, or from the connection source address when neither is present. Behind a reverse proxy, make the proxy send the client address (e.g. HAProxy `option forwardfor`, Nginx `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`).
+
 #### VS Code Configuration (with mcp-remote)
 
 ```json
